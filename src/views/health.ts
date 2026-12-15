@@ -490,8 +490,8 @@ function liftRow(state: PlannerState, lift: string, day: DayKey, canLog: boolean
   return h('div', { class: 'lift-row' },
     h('div', { class: 'grow' },
       h('strong', null, lift),
-      h('span', { class: 'muted small block' }, `${sum.today.length} sets${sum.lastTop ? ` · last time top ${sum.lastTop.kg} kg × ${sum.lastTop.reps}` : ' · no earlier sessions'}`)),
-    h('span', { class: 'small lift-top' }, sum.todayTop ? `Top ${sum.todayTop.kg} kg × ${sum.todayTop.reps} · ${sum.volume.toLocaleString()} kg` : ''),
+      h('span', { class: 'muted small block' }, `${sum.today.length} ${sum.today.length === 1 ? 'set' : 'sets'}${sum.lastTop ? ` · last time top ${sum.lastTop.kg} kg × ${sum.lastTop.reps}` : ' · no earlier sessions'}`)),
+    h('span', { class: 'small lift-top' }, sum.todayTop ? `Top ${sum.todayTop.kg} kg × ${sum.todayTop.reps} · ${sum.volume.toLocaleString('en-US')} kg lifted` : ''),
     canLog ? h('span', { class: 'row tight' }, kg, reps, iconButton('plus', `Log a set of ${lift}`, add, 'small'),
       sum.today.length ? iconButton('later', `Remove the last ${lift} set`, () => update((s2) => { const last = [...s2.health.sets].reverse().find((x) => x.lift === lift && x.date === day); if (last) s2.health.sets = s2.health.sets.filter((x) => x.id !== last.id); }), 'small') : null) : null,
   );
