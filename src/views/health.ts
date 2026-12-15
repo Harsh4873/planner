@@ -132,7 +132,7 @@ export function readinessCard(state: PlannerState, today: DayKey, cls = '', c?: 
   return card({ id: c?.id, title: c?.title ?? 'Readiness', ico: 'heart', cls: `readiness-card accent-card ${cls}`, actions: [h('a', { class: 'link small', href: '#/health/body' }, 'Log body')] },
     h('div', { class: 'ready-row' },
       h('div', null,
-        r.score === null ? h('div', { class: 'big-num' }, h('span', { class: 'huge dim' }, '–'), h('span', { class: 'unit' }, 'of 100')) : h('div', { class: 'big-num' }, dots(`${r.score}%`, 40), h('span', { class: 'unit' }, 'of 100')),
+        r.score === null ? h('div', { class: 'big-num' }, h('span', { class: 'huge dim' }, '–'), h('span', { class: 'unit' }, 'of 100')) : h('div', { class: 'big-num' }, dots(String(r.score), 40), h('span', { class: 'unit' }, 'of 100')),
         h('p', { class: 'muted small' }, r.score === null ? `Log ${r.missing.slice(0, 2).join(' and ')} to see it.` : `${r.label} · ${r.parts.map((p) => p.label).join(', ')}`),
       ),
       semiGauge(r.score, `Readiness ${r.score ?? 'not known'}`),
