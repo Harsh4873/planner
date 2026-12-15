@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings --test src/status.test.ts",
+    "test": "node --experimental-strip-types --no-warnings --test src/*.test.ts",
     "preview": "vite preview"
   },
   "devDependencies": {
