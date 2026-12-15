@@ -8,6 +8,7 @@ Live at [harsh.bet/planner](https://harsh.bet/planner/). Docs at [harsh.bet/plan
 
 - **Today:** a dashboard of glass cards. Day timeline (Morning, Afternoon, Evening, Anytime) with local and Google events, a "Tell me" box that understands plain English ("dentist Tue 4pm", "pilates every mon and wed 8am", "move gym to 6 pm", "done laundry"), daily rings, streak, mood and energy, sleep gauge, water, supplements, steps, reading timer, habit counters, weekly dots, quick tasks with swipe to finish or postpone, habit checklists, box breathing, medals and an evening check-in.
 - **Week:** a week grid by hour with overlap layout, an all-day row and a now line, plus a month view. Click an empty slot to add an event.
+- **Health:** five tabs built only from what the owner logs. Overview (readiness, weekly running volume, latest run, daily fueling and a coach, nutrition and recovery summary), Body (HRV, resting heart rate, a body battery slider, sleep score, training load and a physio check-in for sore spots), Running (weekly plan, a run log with pace, recent runs, races with a countdown and a projected finish), Training (a daily blueprint of repeating blocks with lift sets, top set and volume) and Fueling (calories and macros against targets, meals and hydration). Typing "ran 8 km in 45 min" on Today logs a run. Readiness and Daily fueling can also be shown as Today cards from Edit.
 - **Notes:** searchable notes with pinning and autosave.
 - **Coaches:** short notes on sleep, water, movement, mood and habits, based on the last seven days.
 - **Goals:** top 10 goals for the year, a habit table and a life wheel.
@@ -21,7 +22,7 @@ Starter items such as the sample supplements and counters are placeholders for t
 - Data lives in this browser (`localStorage`). Nothing is sent anywhere unless the owner connects Google.
 - Google access is opt-in. The access token stays in memory and the tab's session storage, never in `localStorage` or in exports. Fetched calendar events are cached in `localStorage` so the week view opens fast; Disconnect clears that cache.
 - Exports leave out the Google client ID.
-- Missing data stays missing. Nothing is invented to fill a gap.
+- Missing data stays missing. Nothing is invented to fill a gap. Readiness needs at least two inputs, and HRV and resting heart rate only count once there are two earlier days to compare against.
 
 ## Google Calendar setup
 

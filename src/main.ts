@@ -11,12 +11,14 @@ import { renderCoaches } from './views/coaches.ts';
 import { renderEdit, setEditRerender } from './views/edit.ts';
 import { renderGoals, setGoalsRerender } from './views/goals.ts';
 import { renderMe } from './views/me.ts';
+import { renderHealth, setHealthRerender } from './views/health.ts';
 
-type Route = 'today' | 'week' | 'notes' | 'coaches' | 'edit' | 'goals' | 'me';
+type Route = 'today' | 'week' | 'health' | 'notes' | 'coaches' | 'edit' | 'goals' | 'me';
 
 const NAV: { id: Route; label: string; ico: string }[] = [
   { id: 'today', label: 'Today', ico: 'sunrise' },
   { id: 'week', label: 'My week', ico: 'calendar' },
+  { id: 'health', label: 'Health', ico: 'heart' },
   { id: 'notes', label: 'Notes', ico: 'note' },
   { id: 'coaches', label: 'Coaches', ico: 'chat' },
   { id: 'edit', label: 'Edit', ico: 'scissors' },
@@ -74,6 +76,7 @@ function render(force = false): void {
   let view: HTMLElement;
   switch (r) {
     case 'week': view = renderWeek(state, today); break;
+    case 'health': view = renderHealth(state, today); break;
     case 'notes': view = renderNotes(state); break;
     case 'coaches': view = renderCoaches(state, today); break;
     case 'edit': view = renderEdit(state); break;
@@ -100,7 +103,7 @@ main.addEventListener('focusout', () => {
   setTimeout(() => { if (pending && !typing()) render(); }, 0);
 });
 
-for (const set of [setWeekRerender, setNotesRerender, setEditRerender, setGoalsRerender]) set(() => render(true));
+for (const set of [setWeekRerender, setNotesRerender, setEditRerender, setGoalsRerender, setHealthRerender]) set(() => render(true));
 
 subscribe(() => render());
 onConnectChange(() => render());

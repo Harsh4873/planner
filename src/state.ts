@@ -1,8 +1,8 @@
 // Pure state helpers: loading, repairing and reading the planner document.
 // Nothing here touches the DOM or storage, so it runs in tests as is.
 
-import type { DayKey, DayLog, PlannerEvent, PlannerState, Task } from './types.ts';
-import { defaultCards, defaultState, STATE_VERSION } from './defaults.ts';
+import type { BodyLog, DayKey, DayLog, HealthState, PlannerEvent, PlannerState, Task } from './types.ts';
+import { defaultCards, defaultHealth, defaultState, STATE_VERSION } from './defaults.ts';
 import { parseDay, toMinutes } from './dates.ts';
 
 export function emptyDay(): DayLog {
@@ -77,6 +77,60 @@ export function normalizeState(raw: unknown, now: Date = new Date()): PlannerSta
     checkins: isObject(r.checkins) ? (r.checkins as PlannerState['checkins']) : {},
     notes: Array.isArray(r.notes) ? r.notes : [],
     quickPhrases: Array.isArray(r.quickPhrases) ? r.quickPhrases : base.quickPhrases,
+    health: normalizeHealth(r.health),
+  };
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
+const KINDS = ['rest', 'easy', 'tempo', 'intervals', 'long', 'race'] as const;
+const kind = (v: unknown) => (KINDS as readonly string[]).includes(v as string) ? (v as (typeof KINDS)[number]) : 'easy';
+
+/** Repair the health part of a document; keeps only well-formed entries. */
+export function normalizeHealth(raw: unknown): HealthState {
+  const base = defaultHealth();
+  if (!isObject(raw)) return base;
+  const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter(isObject) : []);
+  const body: Record<DayKey, BodyLog> = {};
+  if (isObject(raw.body)) {
+    for (const [k, v] of Object.entries(raw.body)) {
+      if (!DAY_RE.test(k) || !isObject(v)) continue;
+      body[k] = { hrv: numOrNull(v.hrv), rhr: numOrNull(v.rhr), battery: numOrNull(v.battery), sore: Array.isArray(v.sore) ? v.sore.filter((x): x is string => typeof x === 'string') : [] };
+    }
+  }
+  const plan = Array.isArray(raw.plan) && raw.plan.length === 7
+    ? raw.plan.map((p) => (isObject(p) ? { kind: kind(p.kind), km: Math.max(0, num(p.km)) } : { kind: 'rest' as const, km: 0 }))
+    : base.plan;
+  const t = isObject(raw.targets) ? raw.targets : {};
+  return {
+    body,
+    runs: list(raw.runs).filter((r) => DAY_RE.test(str(r.date)) && num(r.km) > 0).map((r) => ({
+      id: str(r.id), date: str(r.date), km: num(r.km), minutes: Math.max(0, num(r.minutes)), hr: numOrNull(r.hr), kind: kind(r.kind), note: str(r.note),
+    })),
+    plan,
+    races: list(raw.races).filter((r) => DAY_RE.test(str(r.date))).map((r) => ({ id: str(r.id), name: str(r.name, 'Race'), date: str(r.date), km: num(r.km, 42.195), goalMin: numOrNull(r.goalMin) })),
+    blocks: Array.isArray(raw.blocks) ? list(raw.blocks).map((b) => ({
+      id: str(b.id),
+      title: str(b.title, 'Session'),
+      kind: (['lift', 'mobility', 'class', 'cardio'].includes(b.kind as string) ? b.kind : 'lift') as HealthState['blocks'][number]['kind'],
+      minutes: Math.max(0, num(b.minutes, 30)),
+      weekdays: Array.isArray(b.weekdays) ? b.weekdays.filter((d): d is number => typeof d === 'number' && d >= 0 && d <= 6) : [],
+      lifts: Array.isArray(b.lifts) ? b.lifts.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : [],
+    })) : base.blocks,
+    sets: list(raw.sets).filter((x) => DAY_RE.test(str(x.date)) && str(x.lift)).map((x) => ({ id: str(x.id), date: str(x.date), lift: str(x.lift), kg: Math.max(0, num(x.kg)), reps: Math.max(0, Math.round(num(x.reps))) })),
+    meals: list(raw.meals).filter((m) => DAY_RE.test(str(m.date))).map((m) => ({
+      id: str(m.id), date: str(m.date), time: str(m.time, '12:00'), name: str(m.name, 'Meal'),
+      kcal: Math.max(0, num(m.kcal)), protein: Math.max(0, num(m.protein)), carbs: Math.max(0, num(m.carbs)), fat: Math.max(0, num(m.fat)),
+    })),
+    targets: {
+      kcal: Math.max(0, num(t.kcal, base.targets.kcal)),
+      protein: Math.max(0, num(t.protein, base.targets.protein)),
+      carbs: Math.max(0, num(t.carbs, base.targets.carbs)),
+      fat: Math.max(0, num(t.fat, base.targets.fat)),
+      weeklyKm: Math.max(0, num(t.weeklyKm, base.targets.weeklyKm)),
+    },
   };
 }
 

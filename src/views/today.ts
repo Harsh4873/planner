@@ -16,6 +16,7 @@ import { addDays, dayKey, formatHours, longDay, nowHHMM, spanMinutes, toMinutes,
 import { ensureRange, googleEventsOn } from '../connect.ts';
 import { eventSheet, fmtTime, taskSheet } from '../sheets.ts';
 import { uid } from '../defaults.ts';
+import { fuelingCard, readinessCard } from './health.ts';
 
 let today: DayKey = '';
 
@@ -64,6 +65,8 @@ function renderCard(state: PlannerState, c: CardConfig): HTMLElement | null {
     case 'medals': return medalsCard(state, c);
     case 'checkin': return checkinCard(state, c);
     case 'habitweek': return habitWeekCard(state, c);
+    case 'readiness': return readinessCard(state, today, '', c);
+    case 'fueling': return fuelingCard(state, today, c);
     default: return null;
   }
 }
@@ -202,7 +205,7 @@ function stat(value: string, label: string): HTMLElement {
 
 export function runText(text: string, asEvent = false, day: DayKey = today || dayKey()): void {
   const st0 = getState();
-  const before = { tasks: structuredClone(st0.tasks), events: structuredClone(st0.events) };
+  const before = { tasks: structuredClone(st0.tasks), events: structuredClone(st0.events), runs: structuredClone(st0.health.runs) };
   let res: ReturnType<typeof applyText> = { ok: false, message: '' };
   update((st) => {
     res = applyText(st, text, day, asEvent);
@@ -211,7 +214,7 @@ export function runText(text: string, asEvent = false, day: DayKey = today || da
   if (!res.ok) { toast(res.message); return; }
   toast(res.message, {
     label: 'Undo',
-    run: () => update((st) => { st.tasks = before.tasks; st.events = before.events; }),
+    run: () => update((st) => { st.tasks = before.tasks; st.events = before.events; st.health.runs = before.runs; }),
   });
 }
 

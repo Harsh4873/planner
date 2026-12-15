@@ -68,7 +68,9 @@ export type CardType =
   | 'breathe'
   | 'medals'
   | 'checkin'
-  | 'habitweek';
+  | 'habitweek'
+  | 'readiness'
+  | 'fueling';
 
 export interface CardConfig {
   id: string;
@@ -202,4 +204,91 @@ export interface PlannerState {
   checkins: Record<string, WeeklyCheckin>; // week key -> check-in
   notes: Note[];
   quickPhrases: string[];
+  health: HealthState;
+}
+
+// ---- Health -----------------------------------------------------------------
+
+/** Numbers the owner logs by hand each morning. Null means not logged. */
+export interface BodyLog {
+  hrv: number | null; // ms
+  rhr: number | null; // resting heart rate, bpm
+  battery: number | null; // 0..100, how charged the owner feels or a watch says
+  sore: string[]; // body areas flagged in the physio check-in
+}
+
+export type SessionKind = 'rest' | 'easy' | 'tempo' | 'intervals' | 'long' | 'race';
+
+export interface RunLog {
+  id: string;
+  date: DayKey;
+  km: number;
+  minutes: number;
+  hr: number | null; // average heart rate
+  kind: SessionKind;
+  note: string;
+}
+
+/** One weekday of the running plan. */
+export interface PlanDay {
+  kind: SessionKind;
+  km: number;
+}
+
+export interface Race {
+  id: string;
+  name: string;
+  date: DayKey;
+  km: number;
+  goalMin: number | null; // goal finish time in minutes
+}
+
+export type BlockKind = 'lift' | 'mobility' | 'class' | 'cardio';
+
+export interface TrainingBlock {
+  id: string;
+  title: string;
+  kind: BlockKind;
+  minutes: number;
+  weekdays: number[]; // 0 = Sunday
+  lifts: string[];
+}
+
+export interface LiftSet {
+  id: string;
+  date: DayKey;
+  lift: string;
+  kg: number;
+  reps: number;
+}
+
+export interface Meal {
+  id: string;
+  date: DayKey;
+  time: string; // HH:MM
+  name: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+export interface HealthTargets {
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  weeklyKm: number;
+}
+
+export interface HealthState {
+  body: Record<DayKey, BodyLog>;
+  runs: RunLog[];
+  /** Index 0 is Sunday, like Date.getDay(). */
+  plan: PlanDay[];
+  races: Race[];
+  blocks: TrainingBlock[];
+  sets: LiftSet[];
+  meals: Meal[];
+  targets: HealthTargets;
 }

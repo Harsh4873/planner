@@ -1,3 +1,4 @@
+import { paceLabel, parseRunText } from './health.ts';
 // Changes to the planner, written as pure functions on a state object so they
 // can be tested without a browser. Views wrap them in store.update().
 
@@ -34,6 +35,12 @@ function slotLabel(t: Task): string {
  * `asEvent` is used by the week view's quick add, which makes calendar events.
  */
 export function applyText(state: PlannerState, text: string, today: DayKey, asEvent = false): ApplyResult {
+  const run = parseRunText(text);
+  if (run) {
+    const r = { id: uid('run'), date: today, km: run.km, minutes: run.minutes ?? 0, hr: null, kind: 'easy' as const, note: '' };
+    state.health.runs.push(r);
+    return { ok: true, message: `Logged a ${run.km} km run${run.minutes ? ` (${paceLabel(run.minutes, run.km)})` : ''}` };
+  }
   const p: Parsed = parseInput(text, today);
   if (p.kind === 'empty') return { ok: false, message: 'Type something like "dentist Tue 4pm".' };
 

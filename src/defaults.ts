@@ -1,4 +1,4 @@
-import type { CardConfig, Category, PlannerState, WheelArea } from './types.ts';
+import type { CardConfig, Category, PlannerState, WheelArea, HealthState } from './types.ts';
 import { dayKey } from './dates.ts';
 
 export const STATE_VERSION = 1;
@@ -61,6 +61,8 @@ export function defaultCards(): CardConfig[] {
     card('medals', 'medals', 'Medals this week'),
     card('checkin', 'checkin', 'How was your week?'),
     card('habitweek', 'habitweek', 'Habit of the week', 'growth'),
+    card('readiness', 'readiness', 'Readiness', 'body'),
+    card('fueling', 'fueling', 'Daily fueling', 'body'),
   ];
 }
 
@@ -113,5 +115,32 @@ export function defaultState(now: Date = new Date()): PlannerState {
     checkins: {},
     notes: [],
     quickPhrases: ['dentist Tue 4pm', 'gym tomorrow 7am', 'pilates every mon 8am', 'add buy flowers'],
+    health: defaultHealth(),
+  };
+}
+
+/** Starter plan and targets for the owner to change. No logged data. */
+export function defaultHealth(): HealthState {
+  return {
+    body: {},
+    runs: [],
+    plan: [
+      { kind: 'long', km: 12 }, // Sun
+      { kind: 'rest', km: 0 },
+      { kind: 'easy', km: 6 },
+      { kind: 'tempo', km: 8 },
+      { kind: 'rest', km: 0 },
+      { kind: 'easy', km: 5 },
+      { kind: 'rest', km: 0 }, // Sat
+    ],
+    races: [],
+    blocks: [
+      { id: 'blk1', title: 'Upper body', kind: 'lift', minutes: 45, weekdays: [1, 4], lifts: ['Overhead press', 'Pull-ups', 'One-arm DB row'] },
+      { id: 'blk2', title: 'Lower body', kind: 'lift', minutes: 45, weekdays: [2, 5], lifts: ['Squat', 'Romanian deadlift', 'Split squat'] },
+      { id: 'blk3', title: 'Mobility, hips and T-spine', kind: 'mobility', minutes: 10, weekdays: [0, 1, 2, 3, 4, 5, 6], lifts: [] },
+    ],
+    sets: [],
+    meals: [],
+    targets: { kcal: 2200, protein: 140, carbs: 250, fat: 70, weeklyKm: 30 },
   };
 }
