@@ -39,7 +39,7 @@ export function applyText(state: PlannerState, text: string, today: DayKey, asEv
   if (run) {
     const r = { id: uid('run'), date: today, km: run.km, minutes: run.minutes ?? 0, hr: null, kind: 'easy' as const, note: '' };
     state.health.runs.push(r);
-    return { ok: true, message: `Logged a ${run.km} km run${run.minutes ? ` (${paceLabel(run.minutes, run.km)})` : ''}` };
+    return { ok: true, message: `Logged your ${run.km} km run${run.minutes ? ` (${paceLabel(run.minutes, run.km)})` : ''}` };
   }
   const p: Parsed = parseInput(text, today);
   if (p.kind === 'empty') return { ok: false, message: 'Type something like "dentist Tue 4pm".' };

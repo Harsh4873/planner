@@ -259,7 +259,7 @@ export function headline(state: PlannerState, today: DayKey): { title: string; s
   if (run.length) bits.push(`${run.reduce((a, x) => a + x.km, 0)} km run done`);
   else if (plan.kind !== 'rest') bits.push(`${KIND_LABEL[plan.kind]} ${plan.km} km planned`);
   else bits.push('Rest day on the plan');
-  if (fuel.meals.length) bits.push(`${Math.max(0, t.kcal - fuel.kcal)} kcal left`);
+  if (fuel.meals.length) bits.push(`${Math.max(0, t.kcal - fuel.kcal).toLocaleString('en-US')} kcal left`);
   if (r.score === null) return { title: 'Good to see you.', sub: [...bits, `Log ${r.missing.slice(0, 2).join(' and ')} to see readiness`].join(' · ') };
   return { title: `${r.label}.`, sub: [`Readiness ${r.score}`, ...bits].join(' · ') };
 }

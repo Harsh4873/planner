@@ -89,7 +89,7 @@ function bars(values: (number | null)[], labels: string[], todayIndex: number, u
   const max = Math.max(1, ...values.map((v) => v ?? 0));
   return h('div', { class: 'hbars' }, ...values.map((v, i) =>
     h('div', { class: `hbar-col${i === todayIndex ? ' today' : ''}`, title: v === null ? `${labels[i]}: not logged` : `${labels[i]}: ${v}${unit}` },
-      h('span', { class: `hbar${v === null ? ' empty' : ''}`, style: `--v:${(v ?? 0) / max}` }),
+      h('span', { class: `hbar${v === null ? ' none' : ''}`, style: `--v:${(v ?? 0) / max}` }),
       h('span', { class: 'hbar-label' }, labels[i]))));
 }
 
@@ -99,7 +99,7 @@ function semiGauge(value: number | null, label: string): SVGElement {
   const v = value === null ? 0 : Math.max(0, Math.min(1, value / 100));
   return s('svg', { viewBox: '0 0 128 74', class: 'semi', role: 'img', 'aria-label': label },
     s('path', { d: `M12 66 A${r} ${r} 0 0 1 116 66`, class: 'semi-bg', fill: 'none', 'stroke-width': 9, 'stroke-linecap': 'round' }),
-    s('path', { d: `M12 66 A${r} ${r} 0 0 1 116 66`, class: 'semi-fg', fill: 'none', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-dasharray': `${len * v} ${len}` }),
+    v > 0 ? s('path', { d: `M12 66 A${r} ${r} 0 0 1 116 66`, class: 'semi-fg', fill: 'none', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-dasharray': `${len * v} ${len}` }) : null,
   );
 }
 
@@ -132,7 +132,7 @@ export function readinessCard(state: PlannerState, today: DayKey, cls = '', c?: 
   return card({ id: c?.id, title: c?.title ?? 'Readiness', ico: 'heart', cls: `readiness-card accent-card ${cls}`, actions: [h('a', { class: 'link small', href: '#/health/body' }, 'Log body')] },
     h('div', { class: 'ready-row' },
       h('div', null,
-        r.score === null ? h('div', { class: 'big-num' }, dots('--', 40), h('span', { class: 'unit' }, 'of 100')) : h('div', { class: 'big-num' }, dots(`${r.score}%`, 40), h('span', { class: 'unit' }, 'of 100')),
+        r.score === null ? h('div', { class: 'big-num' }, h('span', { class: 'huge dim' }, '–'), h('span', { class: 'unit' }, 'of 100')) : h('div', { class: 'big-num' }, dots(`${r.score}%`, 40), h('span', { class: 'unit' }, 'of 100')),
         h('p', { class: 'muted small' }, r.score === null ? `Log ${r.missing.slice(0, 2).join(' and ')} to see it.` : `${r.label} · ${r.parts.map((p) => p.label).join(', ')}`),
       ),
       semiGauge(r.score, `Readiness ${r.score ?? 'not known'}`),
@@ -201,7 +201,7 @@ function teamCard(state: PlannerState, today: DayKey): HTMLElement {
   const rec = sl ? (sl.minutes < goalMin ? `Sleep ${Math.round(goalMin - sl.minutes)} min under goal` : 'Sleep on target') : r.score !== null ? `Readiness ${r.score}` : 'Log sleep to start';
   const member = (name: string, ico: string, line: string, href: string) =>
     h('a', { class: 'member', href }, h('span', { class: 'member-ico' }, icon(ico)), h('strong', null, name), h('span', { class: 'muted small' }, line), h('span', { class: 'small link' }, 'Open →'));
-  return card({ title: 'Your team', ico: 'sparkle', cls: 'team-card span-2' },
+  return card({ title: 'Your team', ico: 'sparkle', cls: 'team-card' },
     h('div', { class: 'team' },
       member('Coach', 'run', coach, '#/health/running'),
       member('Nutrition', 'leaf', fuel, '#/health/fueling'),
@@ -243,7 +243,7 @@ function bodyTab(state: PlannerState, today: DayKey): HTMLElement {
         ),
       ),
       card({ title: 'Body battery', ico: 'bolt', cls: 'battery-card accent-card' },
-        h('div', { class: 'big-num' }, dots(b.battery === null ? '--' : String(b.battery), 40), h('span', { class: 'unit' }, 'charged')),
+        h('div', { class: 'big-num' }, b.battery === null ? h('span', { class: 'huge dim' }, '–') : dots(String(b.battery), 40), h('span', { class: 'unit' }, b.battery === null ? 'not logged' : 'charged')),
         progressBar((b.battery ?? 0) / 100, 10),
         field('How charged do you feel?', battery, 'Or copy the number from your watch.'),
       ),
@@ -262,7 +262,7 @@ function bodyTab(state: PlannerState, today: DayKey): HTMLElement {
         h('p', { class: 'muted small' }, b.sore.length ? `Flagged: ${b.sore.join(', ')}. Readiness counts it.` : 'Nothing flagged today.'),
       ),
       card({ title: 'HRV & pulse', ico: 'heart', cls: 'span-2 hrv-card' },
-        h('div', { class: 'row2' },
+        h('div', { class: 'two-col' },
           h('div', null, h('span', { class: 'muted small' }, 'HRV, ms'), bars(days.map((d) => bodyOn(state, d).hrv), days.map((d) => weekdayShort(d).slice(0, 1)), 6, ' ms')),
           h('div', null, h('span', { class: 'muted small' }, 'Resting HR, bpm'), bars(days.map((d) => bodyOn(state, d).rhr), days.map((d) => weekdayShort(d).slice(0, 1)), 6, ' bpm')),
         ),
@@ -348,7 +348,7 @@ function runningTab(state: PlannerState, today: DayKey): HTMLElement {
   );
 
   return h('div', { class: 'stack' },
-    h('header', { class: 'health-hero' }, h('p', { class: 'eyebrow' }, race ? `Next up: ${race.name}` : 'Running'), h('h1', null, 'Running')),
+    h('header', { class: 'health-hero' }, h('p', { class: 'eyebrow' }, longDay(today)), h('h1', null, 'Running ', h('span', { class: 'serif-sub inline' }, race ? `next up, ${race.name}` : `${fmtKm(w.total)} km this week`))),
     h('div', { class: 'grid' },
       card({ cls: 'span-2 project-card' }, raceBlock),
       races,
@@ -499,7 +499,7 @@ function liftRow(state: PlannerState, lift: string, day: DayKey, canLog: boolean
 
 function blocksCard(state: PlannerState): HTMLElement {
   const days = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-  return card({ title: 'Training blocks', ico: 'scissors', cls: 'span-2 blocks-card', actions: [pill('+ Add block', () => blockSheet(null), 'small')] },
+  return card({ title: 'Training blocks', ico: 'scissors', cls: 'blocks-card', actions: [pill('+ Add block', () => blockSheet(null), 'small')] },
     state.health.blocks.length
       ? h('ul', { class: 'plain stack tight' }, ...state.health.blocks.map((b) => h('li', { class: 'race-row' },
         h('div', null, h('strong', null, b.title), h('span', { class: 'muted small block' }, `${b.minutes} min · ${[1, 2, 3, 4, 5, 6, 0].filter((d) => b.weekdays.includes(d)).map((d) => days[d]).join(' ') || 'no days'}${b.lifts.length ? ` · ${b.lifts.join(', ')}` : ''}`)),
