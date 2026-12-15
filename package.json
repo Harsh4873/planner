@@ -11,7 +11,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings --test src/*.test.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "planner": "node --experimental-strip-types --no-warnings scripts/planner-write.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.4",

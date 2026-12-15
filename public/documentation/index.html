@@ -7,6 +7,7 @@
 <meta name="description" content="Planner, a private, local-first daily planner with Google Calendar sync.">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="https://harsh.bet/planner/documentation/">
 <style>
 /* harsh.bet docs kit v1. One self-contained page per app; edit --accent per app. */
 :root{
@@ -158,121 +159,95 @@ footer .in{max-width:1180px;margin:0 auto;padding:24px 20px calc(32px + env(safe
 <a class="skip" href="#content">Skip to content</a>
 <header class="bar"><div class="bar-in">
   <a class="brand" href="../"><span class="dot" aria-hidden="true"></span>Planner <small>Documentation</small></a>
-  <span class="sp"></span>
-  <a class="btn primary" href="../">Open Planner</a>
+  <span class="sp"></span><a class="btn primary" href="../">Open Planner</a>
 </div></header>
-
 <div class="hero">
   <span class="eyebrow">Documentation</span>
   <h1>Planner</h1>
-  <p class="lede">A private, local-first daily planner with two-way Google Calendar sync.</p>
-  <div class="meta"><span class="chip">harsh.bet/planner</span><span class="chip">Status: in development</span><span class="chip">Updated December 15, 2026</span></div>
+  <p class="lede">The owner's five-tab daily dashboard, with encrypted published days and optional read-only calendar access.</p>
+  <div class="meta"><span class="chip">/planner/</span><span class="chip">Five tabs</span><span class="chip">Encrypted days</span></div>
 </div>
-
 <div class="wrap">
-  <nav class="toc" aria-label="On this page"><details open><summary>Contents</summary><b>On this page</b>
-    <!-- TOC links are filled in by the script below from the section headings -->
-  </details></nav>
+  <nav class="toc" aria-label="On this page"><details open><summary>Contents</summary><b>On this page</b></details></nav>
   <main id="content">
-    <section id="overview">
-      <h2>Overview</h2>
-      <p class="sub">Planner is a dashboard for the day: events, tasks, habits and small trackers on glass cards, in a blue, green or red theme.</p>
+    <section id="tabs"><h2>Five tabs</h2>
       <div class="grid">
-        <div class="card"><div class="ico" aria-hidden="true">🔒</div><h4>Private by default</h4><p>Everything lives in this browser. No account, no tracking.</p></div>
-        <div class="card"><div class="ico" aria-hidden="true">📅</div><h4>Google Calendar</h4><p>Optional. Reads chosen calendars and writes events back.</p></div>
-        <div class="card"><div class="ico" aria-hidden="true">💬</div><h4>Plain English</h4><p>Type "dentist Tue 4pm" or "move gym to 6 pm" and it is done.</p></div>
+        <div class="card"><h4>Food</h4><p>Meals, macro totals, targets, remaining amounts, and partial totals.</p></div>
+        <div class="card"><h4>Calendar</h4><p>Saved events and optional read-only Google Calendar events.</p></div>
+        <div class="card"><h4>Goals</h4><p>Goals and next actions, with completion saved on this device.</p></div>
+        <div class="card"><h4>Workout</h4><p>Session, exercises, notes, and a link to harsh.bet/gym.</p></div>
+        <div class="card"><h4>Health</h4><p>Sleep, steps, completed workouts, and a seven-day summary.</p></div>
       </div>
+      <p>Use the date controls to move between days or return to Today. Empty sections say “No data yet.”</p>
     </section>
-
-    <section id="views">
-      <h2>Views</h2>
-      <dl class="kv">
-        <dt>Today</dt><dd>Day timeline, Tell me box, rings, streak, mood, sleep, water, supplements, steps, reading timer, counters, quick tasks, checklists, breathing, medals and check-in.</dd>
-        <dt>Week</dt><dd>Hour grid with overlap layout, all-day row and now line, plus a month view. Click an empty slot to add an event.</dd>
-        <dt>Health</dt><dd>Overview, Body, Running, Training and Fueling tabs, all from logged numbers: readiness from sleep, HRV, resting heart rate, body battery and sore spots; a running plan, run log, races and projected finish (Riegel formula); repeating training blocks with lift sets; calories, macros, meals and water.</dd>
-        <dt>Notes</dt><dd>Search, pin and autosave.</dd>
-        <dt>Coaches</dt><dd>Short notes from the last seven days.</dd>
-        <dt>Goals</dt><dd>Top 10 goals, habit table and life wheel.</dd>
-        <dt>Edit</dt><dd>Show, hide, reorder and rename cards; habit lists, daily targets and categories.</dd>
-        <dt>Me</dt><dd>Name, theme, clock, Google connection, export, import and backup.</dd>
-      </dl>
+    <section id="privacy"><h2>Privacy and encryption</h2>
+      <p>Published days use AES-256-GCM. A key is derived with PBKDF2-SHA256 at 310000 iterations. Each write uses a fresh random 16-byte salt and 12-byte IV. The plain JSON envelope has exactly <code>v</code>, <code>alg</code>, <code>kdf</code>, <code>iter</code>, <code>salt</code>, <code>iv</code>, and <code>ct</code>; the last three are Base64 strings.</p>
+      <p>The owner unlocks encrypted days with a passphrase. The passphrase is not published. The local-only Import JSON control stores imported days in this browser, where their sections override fetched sections for the same date. Google access is read-only; its token stays in memory or session storage.</p>
     </section>
-
-    <section id="google">
-      <h2>Google Calendar setup</h2>
-      <p class="sub">The app needs a Google OAuth Web client ID. It never needs a client secret.</p>
-      <ol class="steps">
-        <li>In the Google Cloud console, create a project.</li>
-        <li>Enable the Google Calendar API and the Google Drive API. Drive is only used for the optional backup in the app's private app-data folder.</li>
-        <li>Set the OAuth consent screen to External, leave it in Testing, and add the owner's Google account as a test user.</li>
-        <li>Create an OAuth client ID of type Web application. Authorized JavaScript origins: <code>https://harsh.bet</code> and <code>http://localhost:5173</code>.</li>
-        <li>Set the repository Actions variable <code>GOOGLE_CLIENT_ID</code>, or paste the ID in Me and press Save and connect.</li>
-      </ol>
-      <p>Scopes: <code>calendar.events</code>, <code>calendar.calendarlist.readonly</code> and <code>drive.appdata</code>.</p>
+    <section id="contract"><h2>Data contract</h2>
+      <p><code>public/data/index.json</code> contains <code>{"v":1,"dates":["YYYY-MM-DD"]}</code>. Each date has <code>public/data/days/YYYY-MM-DD.json.enc</code>. The decrypted Day has required <code>date</code> and optional ISO <code>updatedAt</code>. Sections are optional. Times are <code>HH:MM</code> in 24-hour local time. Numbers are nonnegative.</p>
+      <div class="tbl"><table><thead><tr><th>Section</th><th>Fields and types</th></tr></thead><tbody>
+        <tr><td><code>food</code></td><td><code>meals</code>: array. Each meal: required string <code>name</code>; local time <code>time</code>; number <code>kcal</code> in kcal; numbers <code>protein_g</code>, <code>carbs_g</code>, <code>fat_g</code>, <code>fiber_g</code> in grams; string array <code>items</code>.</td></tr>
+        <tr><td><code>calendar</code></td><td><code>events</code>: array. Each event: required string <code>title</code>; local times <code>start</code>, <code>end</code>; boolean <code>allDay</code>.</td></tr>
+        <tr><td><code>goals</code></td><td><code>items</code>: array. Each item: required strings <code>id</code>, <code>text</code>; <code>kind</code> is <code>goal</code> or <code>next</code>; boolean <code>done</code>.</td></tr>
+        <tr><td><code>workout</code></td><td>Strings <code>session</code>, <code>source</code>, <code>notes</code>; <code>exercises</code> array with required string <code>name</code>, number <code>sets</code>, strings <code>reps</code>, <code>weight</code>, <code>notes</code>.</td></tr>
+        <tr><td><code>health</code></td><td><code>sleep</code> object with number <code>hours</code> in hours and local times <code>bed</code>, <code>wake</code>; <code>steps</code> step count; <code>workouts</code> array with required string <code>type</code>, number <code>minutes</code> in minutes, number <code>kcal</code> in kcal, string <code>notes</code>.</td></tr>
+      </tbody></table></div>
+      <h3>EXAMPLE — fake plaintext Day for illustration only</h3>
+<pre>{
+  "date": "2099-01-01",
+  "updatedAt": "2099-01-01T12:00:00.000Z",
+  "food": {"meals": [{"name": "Moonberry toast", "time": "08:15", "kcal": 123, "protein_g": 7, "carbs_g": 18, "fat_g": 3, "fiber_g": 2, "items": ["moonberries"]}]},
+  "calendar": {"events": [{"title": "Visit the cloud museum", "start": "14:00", "end": "14:30", "allDay": false}]},
+  "goals": {"items": [{"id": "fake-1", "text": "Draw a paper spaceship", "kind": "goal", "done": false}]},
+  "workout": {"session": "Pretend circuit", "source": "manual", "notes": "Imaginary session", "exercises": [{"name": "Air squats", "sets": 2, "reps": "8", "weight": "none", "notes": "Easy pace"}]},
+  "health": {"sleep": {"hours": 8, "bed": "22:00", "wake": "06:00"}, "steps": 42, "workouts": [{"type": "Walk", "minutes": 5, "kcal": 12, "notes": "Around the room"}]}
+}</pre>
+      <p>Do not publish this plaintext example as a day file.</p>
     </section>
-
-    <section id="architecture">
-      <h2>How it is built</h2>
-      <ul>
-        <li>Vite and TypeScript with no framework, built to plain files.</li>
-        <li>Google Identity Services for sign-in, and the Calendar and Drive REST APIs called from the browser.</li>
-        <li>Served at <code>/planner/</code> by GitHub Pages from the <code>Harsh4873/planner</code> repository. The user site <code>Harsh4873/harsh4873.github.io</code> owns the <code>harsh.bet</code> domain.</li>
-        <li>Every push to <code>main</code> runs tests, a type-check and a build, then deploys through GitHub Actions.</li>
-      </ul>
+    <section id="writer"><h2>Writer usage</h2>
+      <p>A bot writes one section at a time and checks it with <code>read</code> and <code>list</code>:</p>
+<pre>npm run planner -- write --date 2099-01-01 --section food --json '{"meals":[{"name":"Moonberry toast","kcal":123}]}'
+npm run planner -- read --date 2099-01-01
+npm run planner -- list</pre>
+      <p><code>--merge</code> merges object fields and appends arrays. <code>--file PATH</code> reads JSON from a file; without <code>--json</code> or <code>--file</code>, write reads stdin. <code>--help</code> lists all options. The writer checks an existing day before creating a new date and writes encrypted files only.</p>
+      <p>Passphrase sources: <code>PLANNER_PASSPHRASE</code>, <code>PLANNER_PASSPHRASE_FILE</code>, or the default file <code>/home/box/.config/planner/passphrase</code>. <code>PLANNER_DATA_DIR</code> overrides the default repository <code>public/data</code>.</p>
     </section>
-
-    <section id="privacy">
-      <h2>Privacy</h2>
-      <ul>
-        <li>Planner data is kept in this browser's <code>localStorage</code>, with one automatic backup copy.</li>
-        <li>The Google access token stays in memory and the tab's session storage. It is never exported.</li>
-        <li>Fetched calendar events are cached locally. Disconnect clears that cache.</li>
-        <li>Exports leave out the Google client ID.</li>
-      </ul>
+    <section id="connections"><h2>Calendar and Workout</h2>
+      <p>For Google Calendar, enable the Calendar API and create a Google OAuth Web client for the site origin. Set the Actions variable <code>GOOGLE_CLIENT_ID</code>, or paste the client ID on the Calendar tab. Access is read-only and does not require a client secret.</p>
+      <p>harsh.bet/gym has no public data feed. A bot copies the day's session into the <code>workout</code> section with the writer.</p>
     </section>
-
-    <section id="develop">
-      <h2>Develop</h2>
+    <section id="checks"><h2>Local checks and deployment</h2>
 <pre>npm ci
-npm test
 npm run typecheck
+npm test
 npm run build
-npm run dev   # http://localhost:5173/planner/</pre>
-      <p>For local Google sign-in, put <code>VITE_GOOGLE_CLIENT_ID=...</code> in <code>.env.local</code>.</p>
-    </section>
-
-    <section id="limits">
-      <h2>Limits</h2>
-      <ul>
-        <li>Data does not move between devices unless Drive backup is turned on in Me.</li>
-        <li>Health numbers are typed in by hand. There is no link to a watch or a fitness service yet.</li>
-        <li>Google access lasts about an hour at a time. The app renews it quietly when it can; when Google needs a click, Me shows Reconnect.</li>
-      </ul>
+npm run dev</pre>
+      <p>The app is served at <code>/planner/</code>. The Pages workflow checks the base path and encrypted data files before deploying <code>dist/</code> on pushes to <code>main</code> or manual runs.</p>
     </section>
   </main>
 </div>
-
-<footer><div class="in">
-  <span>Planner · harsh.bet</span>
-  <a href="../">Back to Planner</a>
-  <a href="https://github.com/Harsh4873/planner">Source on GitHub</a>
-</div></footer>
-
+<footer><div class="in"><span>Planner documentation</span><a href="../">Back to Planner</a></div></footer>
 <script>
-(function(){
-  var nav=document.querySelector('nav.toc details'),secs=[].slice.call(document.querySelectorAll('main section[id]'));
-  secs.forEach(function(s,i){
-    var h=s.querySelector('h2');if(!h)return;
-    if(!h.querySelector('.n')){var n=document.createElement('span');n.className='n';n.textContent=String(i+1).padStart(2,'0');h.prepend(n)}
-    var a=document.createElement('a');a.href='#'+s.id;a.textContent=h.textContent.replace(/^\d+/,'').trim();nav.appendChild(a);
+(function () {
+  var nav = document.querySelector('nav.toc details');
+  var sections = Array.from(document.querySelectorAll('main section[id]'));
+  sections.forEach(function (section, index) {
+    var heading = section.querySelector('h2');
+    if (!heading) return;
+    var number = document.createElement('span');
+    number.className = 'n';
+    number.textContent = String(index + 1).padStart(2, '0');
+    heading.prepend(number);
+    var link = document.createElement('a');
+    link.href = '#' + section.id;
+    link.textContent = heading.textContent.replace(/^\d+/, '').trim();
+    nav.appendChild(link);
   });
-  if(matchMedia('(max-width:900px)').matches)nav.open=false;
-  nav.addEventListener('click',function(e){if(e.target.tagName==='A'&&matchMedia('(max-width:900px)').matches)nav.open=false});
-  var links=[].slice.call(nav.querySelectorAll('a'));
-  if('IntersectionObserver' in window){
-    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id)})}})},{rootMargin:'-20% 0px -70% 0px'});
-    secs.forEach(function(s){io.observe(s)});
-  }
+  if (matchMedia('(max-width:900px)').matches) nav.open = false;
+  nav.addEventListener('click', function (event) {
+    if (event.target.tagName === 'A' && matchMedia('(max-width:900px)').matches) nav.open = false;
+  });
 })();
 </script>
 </body>

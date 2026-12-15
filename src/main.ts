@@ -1,121 +1,209 @@
 import './styles.css';
-import { h } from './dom.ts';
-import { icon } from './icons.ts';
-import { getState, subscribe } from './store.ts';
-import { onConnectChange, googleStatus } from './connect.ts';
-import { dayKey } from './dates.ts';
-import { renderToday } from './views/today.ts';
-import { renderWeek, setWeekRerender } from './views/week.ts';
-import { renderNotes, setNotesRerender } from './views/notes.ts';
-import { renderCoaches } from './views/coaches.ts';
-import { renderEdit, setEditRerender } from './views/edit.ts';
-import { renderGoals, setGoalsRerender } from './views/goals.ts';
-import { renderMe } from './views/me.ts';
-import { renderHealth, setHealthRerender } from './views/health.ts';
+import { addDays, dateLabel, isDate, today } from './dates.ts';
+import {
+  clearImportedDays, forgetPassphrase, getLocalDays, getPassphrase, importDays,
+  loadDay, savePassphrase, verifyPassphrase, type Section,
+} from './data.ts';
+import { WrongPassphraseError } from './envelope.ts';
+import { el, card } from './views/common.ts';
+import { foodView } from './views/food.ts';
+import { calendarView } from './views/calendar.ts';
+import { goalsView } from './views/goals.ts';
+import { workoutView } from './views/workout.ts';
+import { healthView } from './views/health.ts';
 
-type Route = 'today' | 'week' | 'health' | 'notes' | 'coaches' | 'edit' | 'goals' | 'me';
-
-const NAV: { id: Route; label: string; ico: string }[] = [
-  { id: 'today', label: 'Today', ico: 'sunrise' },
-  { id: 'week', label: 'My week', ico: 'calendar' },
-  { id: 'health', label: 'Health', ico: 'heart' },
-  { id: 'notes', label: 'Notes', ico: 'note' },
-  { id: 'coaches', label: 'Coaches', ico: 'chat' },
-  { id: 'edit', label: 'Edit', ico: 'scissors' },
-  { id: 'goals', label: 'Goals', ico: 'target' },
-  { id: 'me', label: 'Me', ico: 'user' },
+const tabs: { id: Section; label: string }[] = [
+  { id: 'food', label: 'Food' },
+  { id: 'calendar', label: 'Calendar' },
+  { id: 'goals', label: 'Goals' },
+  { id: 'workout', label: 'Workout' },
+  { id: 'health', label: 'Health' },
 ];
+const app = document.getElementById('app');
+if (!app) throw new Error('Planner root is missing.');
+const header = el('header', 'site-header');
+header.append(el('h1', '', 'Planner'));
+const nav = el('nav', 'tabs');
+nav.setAttribute('aria-label', 'Planner tabs');
+const main = el('main', 'content');
+app.replaceChildren(header, nav, main);
 
-function route(): Route {
-  const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] as Route;
-  return NAV.some((n) => n.id === r) ? r : 'today';
+function route(): { tab: Section; date: string } {
+  const match = /^#\/(food|calendar|goals|workout|health)(?:\?(.*))?$/.exec(location.hash);
+  const date = new URLSearchParams(match?.[2] ?? '').get('d');
+  return { tab: (match?.[1] as Section | undefined) ?? 'food', date: isDate(date) ? date : today() };
 }
 
-const app = document.getElementById('app')!;
-const main = h('main', { class: 'main', id: 'main', tabindex: -1 });
-const nav = h('nav', { class: 'nav glass', 'aria-label': 'Planner' });
-app.replaceChildren(
-  h('a', { class: 'skip', href: '#main' }, 'Skip to content'),
-  h('div', { class: 'bg', 'aria-hidden': 'true' }, h('span', { class: 'blob b1' }), h('span', { class: 'blob b2' }), h('span', { class: 'blob b3' })),
-  nav,
-  main,
-);
-
-function drawNav(r: Route): void {
-  const g = googleStatus();
-  nav.replaceChildren(
-    h('div', { class: 'brand' }, h('span', { class: 'orb small' }), h('span', null, 'Planner')),
-    h('ul', { class: 'plain nav-list' }, ...NAV.map((n) => h('li', null, h('a', { href: `#/${n.id}`, class: `nav-link${n.id === r ? ' on' : ''}`, 'aria-current': n.id === r ? 'page' : undefined }, icon(n.ico), h('span', null, n.label))))),
-    h('a', { class: `nav-google ${g}`, href: '#/me', title: 'Google Calendar' }, icon('google'), h('span', null, g === 'on' ? 'Google on' : g === 'reconnect' ? 'Reconnect' : 'Connect Google')),
-  );
+function href(tab: Section, date: string): string {
+  return `#/${tab}?d=${date}`;
 }
 
-let pending = false;
-let lastRoute: Route | null = null;
-const KEEP = '.wk-scroll, .notes-list ul';
-
-function typing(): boolean {
-  const a = document.activeElement as HTMLElement | null;
-  if (!a || !main.contains(a)) return false;
-  return a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|number|email|)$/.test((a as HTMLInputElement).type));
+function dateSwitcher(tab: Section, date: string): HTMLElement {
+  const bar = el('nav', 'date-switcher');
+  bar.setAttribute('aria-label', 'Choose day');
+  const previous = el('a', 'date-button', '←');
+  previous.href = href(tab, addDays(date, -1));
+  previous.setAttribute('aria-label', 'Previous day');
+  const current = el('strong', 'date-label', dateLabel(date));
+  current.setAttribute('aria-label', `Selected date: ${dateLabel(date)}`);
+  const todayLink = el('a', 'date-button', 'Today');
+  todayLink.href = href(tab, today());
+  todayLink.setAttribute('aria-label', 'Go to today');
+  const next = el('a', 'date-button', '→');
+  next.href = href(tab, addDays(date, 1));
+  next.setAttribute('aria-label', 'Next day');
+  bar.append(previous, todayLink, current, next);
+  return bar;
 }
 
-function render(force = false): void {
-  // Don't pull an input out from under someone typing; redraw when they leave it.
-  if (!force && typing()) {
-    pending = true;
+function toolsPanel(): HTMLElement {
+  const details = el('details', 'tools-panel');
+  details.open = !getPassphrase();
+  details.append(el('summary', '', 'Data on this device'));
+  const body = el('div', 'tools-body');
+
+  if (!getPassphrase()) {
+    const unlock = card('Unlock encrypted days');
+    const form = el('form', 'stack-sm');
+    const label = el('label', '', 'Passphrase');
+    const input = el('input');
+    input.type = 'password';
+    input.required = true;
+    input.autocomplete = 'current-password';
+    label.append(input);
+    const button = el('button', 'button', 'Unlock');
+    const status = el('p', 'muted');
+    status.setAttribute('role', 'status');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      status.textContent = 'Checking…';
+      try {
+        const result = await verifyPassphrase(input.value);
+        savePassphrase(input.value);
+        input.value = '';
+        if (result === 'empty') sessionMessage = 'Unlocked. No encrypted days exist yet.';
+        void render();
+      } catch (error) {
+        status.textContent = error instanceof WrongPassphraseError
+          ? "That passphrase doesn't unlock the planner data."
+          : error instanceof Error ? error.message : 'Could not unlock planner data.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+    form.append(label, button, status);
+    unlock.append(form);
+    body.append(unlock);
+  } else {
+    const box = card('Encrypted days unlocked');
+    const forget = el('button', 'button secondary', 'Forget on this device');
+    forget.addEventListener('click', () => {
+      forgetPassphrase();
+      sessionMessage = '';
+      void render();
+    });
+    box.append(forget);
+    body.append(box);
+  }
+
+  const imports = card('Import JSON locally');
+  imports.append(el('p', 'muted small', 'Paste a day or an array of days, or choose a JSON file. Data stays on this device.'));
+  const textLabel = el('label', '', 'Day JSON');
+  const textarea = el('textarea');
+  textarea.rows = 4;
+  textarea.placeholder = '{"date":"YYYY-MM-DD", ...}';
+  textLabel.append(textarea);
+  const fileLabel = el('label', '', 'Choose JSON file');
+  const file = el('input');
+  file.type = 'file';
+  file.accept = '.json,application/json';
+  file.addEventListener('change', async () => {
+    const selected = file.files?.[0];
+    if (selected) textarea.value = await selected.text();
+  });
+  fileLabel.append(file);
+  const save = el('button', 'button', 'Import JSON');
+  const clear = el('button', 'button secondary', 'Clear imported data');
+  const status = el('p', 'muted small');
+  status.setAttribute('role', 'status');
+  save.addEventListener('click', () => {
+    try {
+      const count = importDays(JSON.parse(textarea.value));
+      sessionMessage = `Imported ${count} day${count === 1 ? '' : 's'} on this device.`;
+      void render();
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'Invalid JSON.';
+    }
+  });
+  clear.addEventListener('click', () => {
+    clearImportedDays();
+    sessionMessage = 'Imported data cleared.';
+    void render();
+  });
+  imports.append(textLabel, fileLabel, save, clear, status);
+  body.append(imports);
+  details.append(body);
+  return details;
+}
+
+let renderNumber = 0;
+let sessionMessage = '';
+async function render(): Promise<void> {
+  const number = ++renderNumber;
+  const { tab, date } = route();
+  if (location.hash !== href(tab, date)) {
+    location.replace(href(tab, date));
     return;
   }
-  pending = false;
-  const r = route();
-  const state = getState();
-  document.documentElement.dataset.theme = state.profile.theme;
-  const today = dayKey();
-  const scroll = window.scrollY;
-  const inner = [...main.querySelectorAll<HTMLElement>(KEEP)].map((el) => el.scrollTop);
-  let view: HTMLElement;
-  switch (r) {
-    case 'week': view = renderWeek(state, today); break;
-    case 'health': view = renderHealth(state, today); break;
-    case 'notes': view = renderNotes(state); break;
-    case 'coaches': view = renderCoaches(state, today); break;
-    case 'edit': view = renderEdit(state); break;
-    case 'goals': view = renderGoals(state, today); break;
-    case 'me': view = renderMe(state); break;
-    default: view = renderToday(state, today);
+  nav.replaceChildren(...tabs.map(({ id, label }) => {
+    const link = el('a', id === tab ? 'tab active' : 'tab', label);
+    link.href = href(id, date);
+    if (id === tab) link.setAttribute('aria-current', 'page');
+    return link;
+  }));
+  const title = tabs.find((item) => item.id === tab)!.label;
+  const view = el('section', 'view');
+  view.append(el('h2', '', title), dateSwitcher(tab, date));
+  if (sessionMessage) view.append(el('p', 'status-message', sessionMessage));
+  const locked = !getPassphrase();
+  const localDays = locked ? getLocalDays() : [];
+  if (locked) {
+    view.append(el('p', 'locked', localDays.length
+      ? 'Encrypted days locked. Local imports are available.'
+      : 'Encrypted days locked. Unlock to view planner data.'));
   }
+  view.append(toolsPanel());
+  if (locked && !localDays.some((day) => day.date === date)) {
+    main.replaceChildren(view);
+    document.title = `${title} · Planner`;
+    return;
+  }
+  const content = el('div', 'stack');
+  content.append(el('p', 'muted', 'Loading…'));
+  view.append(content);
   main.replaceChildren(view);
-  drawNav(r);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  const tc = getComputedStyle(document.documentElement).getPropertyValue('--theme-color').trim();
-  if (meta && tc) meta.setAttribute('content', tc);
-  if (r === lastRoute) {
-    window.scrollTo(0, scroll);
-    main.querySelectorAll<HTMLElement>(KEEP).forEach((el, i) => { if (inner[i]) el.scrollTop = inner[i]; });
-  } else {
-    window.scrollTo(0, 0);
-    document.title = `${NAV.find((n) => n.id === r)?.label ?? 'Today'} · Planner`;
+  document.title = `${title} · Planner`;
+
+  try {
+    const day = await loadDay(date);
+    if (number !== renderNumber) return;
+    let panel: HTMLElement;
+    if (tab === 'food') panel = foodView(day);
+    else if (tab === 'goals') panel = goalsView(day);
+    else if (tab === 'workout') panel = workoutView(day);
+    else if (tab === 'calendar') panel = await calendarView(day, render);
+    else {
+      const week = await Promise.all(Array.from({ length: 7 }, (_, i) => loadDay(addDays(date, i - 6))));
+      panel = healthView(day, week);
+    }
+    if (number === renderNumber) content.replaceChildren(panel);
+  } catch (error) {
+    if (number !== renderNumber) return;
+    content.replaceChildren(el('p', 'error', error instanceof WrongPassphraseError
+      ? "That passphrase doesn't unlock the planner data." : 'Could not load this day.'));
   }
-  lastRoute = r;
 }
 
-main.addEventListener('focusout', () => {
-  setTimeout(() => { if (pending && !typing()) render(); }, 0);
-});
-
-for (const set of [setWeekRerender, setNotesRerender, setEditRerender, setGoalsRerender, setHealthRerender]) set(() => render(true));
-
-subscribe(() => render());
-onConnectChange(() => render());
-window.addEventListener('hashchange', () => render(true));
-
-// Roll over to the new day, and keep "now" fresh on Today and My week.
-let day = dayKey();
-setInterval(() => {
-  if (dayKey() !== day) { day = dayKey(); render(); return; }
-  const r = route();
-  if ((r === 'today' || r === 'week') && document.visibilityState === 'visible' && !document.querySelector('.sheet-wrap')) render();
-}, 60_000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
-
-render(true);
+window.addEventListener('hashchange', () => { void render(); });
+void render();

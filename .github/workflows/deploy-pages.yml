@@ -51,7 +51,7 @@ jobs:
       - name: Build
         env:
           # Optional. The Google OAuth Web client ID, set as a repository
-          # Actions variable. Without it the owner can paste the ID in Me.
+          # Actions variable. Without it the owner can paste the ID in Calendar.
           VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
         run: npm run build
 
@@ -66,6 +66,10 @@ jobs:
           grep -Fq 'href="https://harsh.bet/planner/"' dist/index.html
           test ! -e CNAME
           test ! -e dist/CNAME
+          if test -d dist/data/days; then
+            unexpected="$(find dist/data/days -mindepth 1 \( ! -type f -o ! -name '*.json.enc' \) -print -quit)"
+            test -z "$unexpected" || { echo "Unexpected file in dist/data/days: $unexpected" >&2; exit 1; }
+          fi
           touch dist/.nojekyll
 
       - name: Upload Pages artifact

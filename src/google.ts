@@ -1,11 +1,9 @@
 // Google sign-in for the browser, with Google Identity Services' token client.
-// The access token lives only in this tab's memory and session storage, never
-// in the saved planner document.
+// The access token lives only in this tab's memory and session storage.
 
 export const SCOPES = [
-  'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/calendar.events.readonly',
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  'https://www.googleapis.com/auth/drive.appdata',
 ].join(' ');
 
 interface TokenResponse {
@@ -40,15 +38,24 @@ declare global {
   }
 }
 
-const BUILD_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
-const SESSION_KEY = 'planner:google-token';
+const BUILD_CLIENT_ID = (import.meta.env?.VITE_GOOGLE_CLIENT_ID ?? '').trim();
+const CLIENT_ID_KEY = 'planner:gclientid';
+const SESSION_KEY = 'planner:google-read-token';
 
-export function resolveClientId(typed: string): string {
-  return typed.trim() || BUILD_CLIENT_ID;
+export function resolveClientId(typed = ''): string {
+  if (typed.trim()) return typed.trim();
+  try {
+    return localStorage.getItem(CLIENT_ID_KEY)?.trim() || BUILD_CLIENT_ID;
+  } catch {
+    return BUILD_CLIENT_ID;
+  }
 }
 
-export function hasBuildClientId(): boolean {
-  return BUILD_CLIENT_ID.length > 0;
+export function saveClientId(clientId: string): void {
+  const trimmed = clientId.trim();
+  if (trimmed !== resolveClientId()) signOut();
+  if (trimmed) localStorage.setItem(CLIENT_ID_KEY, trimmed);
+  else localStorage.removeItem(CLIENT_ID_KEY);
 }
 
 let scriptPromise: Promise<void> | null = null;
@@ -71,6 +78,7 @@ function loadScript(): Promise<void> {
 
 let token: { value: string; expiresAt: number } | null = (() => {
   try {
+    sessionStorage.removeItem('planner:google-token');
     const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const t = JSON.parse(raw) as { value: string; expiresAt: number };
@@ -96,7 +104,7 @@ async function getClient(clientId: string): Promise<TokenClient> {
   client = g.accounts.oauth2.initTokenClient({
     client_id: clientId,
     scope: SCOPES,
-    include_granted_scopes: true,
+    include_granted_scopes: false,
     callback: (r) => {
       const p = pending;
       pending = null;
@@ -127,8 +135,8 @@ async function getClient(clientId: string): Promise<TokenClient> {
  * Ask Google for an access token. Must run from a click the first time,
  * because it opens Google's window.
  */
-export async function signIn(clientId: string, consent = false): Promise<string> {
-  if (!clientId) throw new Error('Add your Google OAuth client ID in Me, under Google Calendar, first.');
+export async function signIn(clientId = resolveClientId(), consent = false): Promise<string> {
+  if (!clientId) throw new Error('Add your Google OAuth client ID in Calendar first.');
   const c = await getClient(clientId);
   return new Promise<string>((resolve, reject) => {
     pending = { resolve, reject };
@@ -136,11 +144,11 @@ export async function signIn(clientId: string, consent = false): Promise<string>
   });
 }
 
-/** Token getter for API calls. Throws if the owner needs to reconnect. */
-export function tokenGetter(clientId: string): () => Promise<string> {
+/** Token getter for API calls. Sign-in must start from a user action. */
+export function tokenGetter(): () => Promise<string> {
   return async () => {
-    if (hasValidToken()) return token!.value;
-    return signIn(clientId);
+    if (!hasValidToken()) throw new Error('Connect Google Calendar to continue.');
+    return token!.value;
   };
 }
 

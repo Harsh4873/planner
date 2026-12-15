@@ -1,24 +1,18 @@
 <!doctype html>
-<html lang="en" data-theme="blue">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow, noarchive" />
-    <meta name="description" content="Planner: a private, local-first day planner with habits, notes and Google Calendar." />
-    <meta name="theme-color" content="#0b1424" />
+    <meta name="description" content="Planner for food, calendar, goals, workout, and health." />
+    <meta name="theme-color" content="#0b1220" />
     <title>Planner</title>
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <link rel="canonical" href="https://harsh.bet/planner/" />
-    <script>
-      try {
-        var t = JSON.parse(localStorage.getItem('planner:state') || '{}').profile.theme;
-        if (t) document.documentElement.dataset.theme = t;
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <div id="app" class="app">
-      <noscript><p class="noscript">Planner needs JavaScript. Your data stays in this browser.</p></noscript>
+      <noscript><p class="noscript">Planner needs JavaScript.</p></noscript>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

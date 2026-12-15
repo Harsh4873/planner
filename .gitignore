@@ -5,3 +5,10 @@ dist/
 *.local
 .env
 .env.*
+
+# Only encrypted day files belong in the published data directory.
+public/data/days/*
+!public/data/days/*.json.enc
+public/data/days/*.json
+public/data/**/*.plain.json
+*.plaintext.json
