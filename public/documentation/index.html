@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cut">
 <title>Planner · Documentation</title>
-<meta name="description" content="Planner, a private, local-first planner. Coming soon.">
+<meta name="description" content="Planner, a private, local-first daily planner with Google Calendar sync.">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex,nofollow">
 <style>
@@ -165,8 +165,8 @@ footer .in{max-width:1180px;margin:0 auto;padding:24px 20px calc(32px + env(safe
 <div class="hero">
   <span class="eyebrow">Documentation</span>
   <h1>Planner</h1>
-  <p class="lede">A private, local-first planner. It is a placeholder page for now.</p>
-  <div class="meta"><span class="chip">harsh.bet/planner</span><span class="chip">Status: coming soon</span><span class="chip">Updated December 14, 2026</span></div>
+  <p class="lede">A private, local-first daily planner with two-way Google Calendar sync.</p>
+  <div class="meta"><span class="chip">harsh.bet/planner</span><span class="chip">Status: in development</span><span class="chip">Updated December 15, 2026</span></div>
 </div>
 
 <div class="wrap">
@@ -176,19 +176,45 @@ footer .in{max-width:1180px;margin:0 auto;padding:24px 20px calc(32px + env(safe
   <main id="content">
     <section id="overview">
       <h2>Overview</h2>
-      <p class="sub">Planner is a new harsh.bet app. Today it is one page that says "Planner, coming soon". There is nothing to configure and nothing to store yet.</p>
+      <p class="sub">Planner is a dashboard for the day: events, tasks, habits and small trackers on glass cards, in a blue, green or red theme.</p>
       <div class="grid">
-        <div class="card"><div class="ico" aria-hidden="true">🔒</div><h4>Private by default</h4><p>No accounts, no tracking and no data sent anywhere.</p></div>
-        <div class="card"><div class="ico" aria-hidden="true">💾</div><h4>Local-first</h4><p>When Planner has real data, it will live in this browser on the owner's device.</p></div>
-        <div class="card"><div class="ico" aria-hidden="true">🕳</div><h4>Missing stays missing</h4><p>Planner will never invent an entry to fill a gap.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">🔒</div><h4>Private by default</h4><p>Everything lives in this browser. No account, no tracking.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">📅</div><h4>Google Calendar</h4><p>Optional. Reads chosen calendars and writes events back.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">💬</div><h4>Plain English</h4><p>Type "dentist Tue 4pm" or "move gym to 6 pm" and it is done.</p></div>
       </div>
+    </section>
+
+    <section id="views">
+      <h2>Views</h2>
+      <dl class="kv">
+        <dt>Today</dt><dd>Day timeline, Tell me box, rings, streak, mood, sleep, water, supplements, steps, reading timer, counters, quick tasks, checklists, breathing, medals and check-in.</dd>
+        <dt>Week</dt><dd>Hour grid with overlap layout, all-day row and now line, plus a month view. Click an empty slot to add an event.</dd>
+        <dt>Notes</dt><dd>Search, pin and autosave.</dd>
+        <dt>Coaches</dt><dd>Short notes from the last seven days.</dd>
+        <dt>Goals</dt><dd>Top 10 goals, habit table and life wheel.</dd>
+        <dt>Edit</dt><dd>Show, hide, reorder and rename cards; habit lists, daily targets and categories.</dd>
+        <dt>Me</dt><dd>Name, theme, clock, Google connection, export, import and backup.</dd>
+      </dl>
+    </section>
+
+    <section id="google">
+      <h2>Google Calendar setup</h2>
+      <p class="sub">The app needs a Google OAuth Web client ID. It never needs a client secret.</p>
+      <ol class="steps">
+        <li>In the Google Cloud console, create a project.</li>
+        <li>Enable the Google Calendar API and the Google Drive API. Drive is only used for the optional backup in the app's private app-data folder.</li>
+        <li>Set the OAuth consent screen to External, leave it in Testing, and add the owner's Google account as a test user.</li>
+        <li>Create an OAuth client ID of type Web application. Authorized JavaScript origins: <code>https://harsh.bet</code> and <code>http://localhost:5173</code>.</li>
+        <li>Set the repository Actions variable <code>GOOGLE_CLIENT_ID</code>, or paste the ID in Me and press Save and connect.</li>
+      </ol>
+      <p>Scopes: <code>calendar.events</code>, <code>calendar.calendarlist.readonly</code> and <code>drive.appdata</code>.</p>
     </section>
 
     <section id="architecture">
       <h2>How it is built</h2>
-      <p class="sub">Planner is a static page with no backend.</p>
       <ul>
-        <li>Vite and TypeScript, built to plain files.</li>
+        <li>Vite and TypeScript with no framework, built to plain files.</li>
+        <li>Google Identity Services for sign-in, and the Calendar and Drive REST APIs called from the browser.</li>
         <li>Served at <code>/planner/</code> by GitHub Pages from the <code>Harsh4873/planner</code> repository. The user site <code>Harsh4873/harsh4873.github.io</code> owns the <code>harsh.bet</code> domain.</li>
         <li>Every push to <code>main</code> runs tests, a type-check and a build, then deploys through GitHub Actions.</li>
       </ul>
@@ -196,7 +222,12 @@ footer .in{max-width:1180px;margin:0 auto;padding:24px 20px calc(32px + env(safe
 
     <section id="privacy">
       <h2>Privacy</h2>
-      <p class="sub">The page makes no network requests beyond loading its own files. It sets no cookies and writes nothing to storage.</p>
+      <ul>
+        <li>Planner data is kept in this browser's <code>localStorage</code>, with one automatic backup copy.</li>
+        <li>The Google access token stays in memory and the tab's session storage. It is never exported.</li>
+        <li>Fetched calendar events are cached locally. Disconnect clears that cache.</li>
+        <li>Exports leave out the Google client ID.</li>
+      </ul>
     </section>
 
     <section id="develop">
@@ -206,11 +237,15 @@ npm test
 npm run typecheck
 npm run build
 npm run dev   # http://localhost:5173/planner/</pre>
+      <p>For local Google sign-in, put <code>VITE_GOOGLE_CLIENT_ID=...</code> in <code>.env.local</code>.</p>
     </section>
 
     <section id="limits">
       <h2>Limits</h2>
-      <p class="sub">Planner does nothing yet. This page will be updated when it does.</p>
+      <ul>
+        <li>Data does not move between devices unless Drive backup is turned on in Me.</li>
+        <li>Google access lasts about an hour at a time. The app renews it quietly when it can; when Google needs a click, Me shows Reconnect.</li>
+      </ul>
     </section>
   </main>
 </div>

@@ -49,6 +49,10 @@ jobs:
         run: npm run typecheck
 
       - name: Build
+        env:
+          # Optional. The Google OAuth Web client ID, set as a repository
+          # Actions variable. Without it the owner can paste the ID in Me.
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
         run: npm run build
 
       - name: Validate Pages artifact

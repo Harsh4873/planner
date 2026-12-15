@@ -1,14 +1,43 @@
 # Planner
 
-A private, local-first planner for harsh.bet/planner. Right now it is a placeholder page that says "Planner, coming soon".
+A private, local-first daily planner for harsh.bet/planner, with two-way Google Calendar sync.
 
 Live at [harsh.bet/planner](https://harsh.bet/planner/). Docs at [harsh.bet/planner/documentation](https://harsh.bet/planner/documentation/).
 
-## Principles
+## What it does
 
-- Private by default. Nothing is sent anywhere.
-- Local-first. When there is real data it will live in this browser, on the owner's device.
+- **Today:** a dashboard of glass cards. Day timeline (Morning, Afternoon, Evening, Anytime) with local and Google events, a "Tell me" box that understands plain English ("dentist Tue 4pm", "pilates every mon and wed 8am", "move gym to 6 pm", "done laundry"), daily rings, streak, mood and energy, sleep gauge, water, supplements, steps, reading timer, habit counters, weekly dots, quick tasks with swipe to finish or postpone, habit checklists, box breathing, medals and an evening check-in.
+- **Week:** a week grid by hour with overlap layout, an all-day row and a now line, plus a month view. Click an empty slot to add an event.
+- **Notes:** searchable notes with pinning and autosave.
+- **Coaches:** short notes on sleep, water, movement, mood and habits, based on the last seven days.
+- **Goals:** top 10 goals for the year, a habit table and a life wheel.
+- **Edit:** show, hide, reorder and rename cards, edit habit lists, daily targets and event categories.
+- **Me:** name, theme (blue, green or red), 24-hour clock, Google connection, export, import and backup.
+
+Starter items such as the sample supplements and counters are placeholders for the owner to edit or delete.
+
+## Privacy
+
+- Data lives in this browser (`localStorage`). Nothing is sent anywhere unless the owner connects Google.
+- Google access is opt-in. The access token stays in memory and the tab's session storage, never in `localStorage` or in exports. Fetched calendar events are cached in `localStorage` so the week view opens fast; Disconnect clears that cache.
+- Exports leave out the Google client ID.
 - Missing data stays missing. Nothing is invented to fill a gap.
+
+## Google Calendar setup
+
+The app needs a Google OAuth **Web** client ID. It never needs a client secret.
+
+1. In the Google Cloud console, create a project.
+2. Enable the **Google Calendar API** and the **Google Drive API** (Drive is only used for the optional backup in the app's private app-data folder).
+3. Set up the OAuth consent screen as **External**, leave it in **Testing**, and add the owner's Google account as a test user.
+4. Create credentials: **OAuth client ID**, type **Web application**. Authorized JavaScript origins: `https://harsh.bet` and `http://localhost:5173`. No redirect URIs are needed.
+5. Give the app the client ID in one of two ways:
+   - Set a repository Actions variable named `GOOGLE_CLIENT_ID` (Settings, Secrets and variables, Actions, Variables). The deploy workflow passes it to the build as `VITE_GOOGLE_CLIENT_ID`.
+   - Or open the app, go to **Me**, paste the ID into the Google card and press **Save and connect**.
+
+For local development, put `VITE_GOOGLE_CLIENT_ID=...` in `.env.local` (git ignores it).
+
+Scopes requested: `calendar.events` (read and write events), `calendar.calendarlist.readonly` (list calendars) and `drive.appdata` (the optional backup file).
 
 ## Local checks
 
@@ -20,6 +49,10 @@ npm run build
 ```
 
 Dev server: http://localhost:5173/planner/
+
+## Themes
+
+Themes are CSS variables on `[data-theme]` in `src/styles.css`. To change a colour, edit the `--a1`, `--a2`, `--a3` and `--blob*` values for that theme. To add a theme, copy a block, add its name to `ThemeName` in `src/types.ts` and to `THEMES` in `src/views/me.ts`.
 
 ## Deployment
 
